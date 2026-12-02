@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d23a25">
+<title>部活コンディションノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 頼れるマネージャーのノート。明るく、きびきび、読みやすく。
+   IDEA: 部活のスコアボード兼ノート。数字は電光掲示板のように大きく。
+   PICTURE: 開いてすぐ入力フォーム。個人ページは体重・コンディションの折れ線と栄養バー。
+   COLOUR and TYPE: 白地に朱色(ユニフォーム色)、補助に深い青緑。Zen Kaku Gothic New + 数字は Barlow Condensed。
+   LAYOUT: 上に朱色の帯、下にタブバー。1カラム、最大760px、スマホ優先。 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#15171b,#eef0f2);--mut:light-dark(#646a73,#9ba1a9);--line:light-dark(#e4e6e9,#2b2f35);--card:light-dark(#f5f6f7,#1b1e23);--ac:light-dark(#d23a25,#ff6a54);--acs:light-dark(#fbe7e3,#3a1f1b);--tl:light-dark(#0d6a6e,#56c6ca);--tls:light-dark(#e1f1f1,#15302f);--warn:light-dark(#b35c00,#ffb057)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+header{background:var(--ac);color:#fff;padding:14px max(5vw,16px) 16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+header b{font-size:20px;font-weight:900;letter-spacing:.02em}
+header .num{font-size:34px;line-height:1}
+#stat{font-size:13px;padding:6px max(5vw,16px);background:var(--card);color:var(--mut)}#stat:empty{display:none}
+main{max-width:760px;margin:0 auto;padding-bottom:96px}
+.band{padding:20px max(5vw,16px)}
+h1{font-size:28px;line-height:1.15;margin:4px 0 14px;font-weight:900;text-wrap:balance}
+h2{font-size:19px;margin:26px 0 10px;font-weight:700}
+.sub{color:var(--mut);font-size:14px;margin:-8px 0 14px}
+.view[hidden],[hidden]{display:none!important}
+.fld{display:block;margin:0 0 14px;font-size:14px;font-weight:700;color:var(--mut);border:0;padding:0}
+.fld legend{padding:0;margin-bottom:6px}
+input,select,textarea{display:block;width:100%;margin-top:5px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.chip:focus-within{outline:3px solid color-mix(in srgb,var(--tl) 55%,transparent);outline-offset:2px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px}
+.go{width:100%;background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700;font-size:17px;margin-top:4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.seg button{flex:1 1 auto;font-weight:700;color:var(--mut)}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;min-height:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;color:var(--ink);font-size:15px}
+.chip input:checked+span{background:var(--tl);border-color:var(--tl);color:#fff}
+.scale .chip span{min-width:44px;justify-content:center;padding:0 10px}
+.scale small{display:flex;justify-content:space-between;font-weight:400;color:var(--mut);margin-top:4px;font-size:13px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+.meta{font-size:13px;color:var(--mut)}
+.gs{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.g{font-size:13px;padding:2px 9px;border-radius:999px;font-weight:700;background:var(--tls);color:var(--tl)}
+.g.no{background:transparent;color:var(--mut);border:1px dashed var(--mut);font-weight:400}
+.cm{font-size:14px;border-top:1px solid var(--line);padding:7px 0 0;margin-top:7px}
+.cm b{color:var(--ac);margin-right:6px}
+.cbox{display:flex;gap:8px;margin-top:8px}.cbox input{margin:0}.cbox button{flex:none}
+.qc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.qc button{min-height:36px;font-size:13px;padding:4px 10px;border-color:var(--ac);color:var(--ac);background:transparent}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border-radius:14px;padding:12px 14px}
+.kpi .num{font-size:clamp(30px,8vw,40px);line-height:1.05;display:block}
+.kpi small{color:var(--mut);font-size:13px}
+.rk{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.rk .num:first-child{font-size:30px;line-height:1;color:var(--mut);text-align:center}
+.rk.top .num:first-child{color:var(--ac)}
+.rk .v{font-size:26px;line-height:1;text-align:right}.rk .v small{font-size:13px;color:var(--mut);font-family:inherit}
+.up{color:var(--ac)}.dn{color:var(--tl)}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--tl);border-radius:7px}
+.bar i b.low{background:var(--ac)}
+.bar span{text-align:right;white-space:nowrap}
+.note{border-left:4px solid var(--ac);padding:8px 12px;background:var(--acs);border-radius:0 10px 10px 0;font-size:15px;margin:10px 0}
+.fig{position:relative;min-height:220px;background:var(--card);border-radius:14px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:6px 2px 0}.leg i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:700;padding:8px 6px;border-bottom:2px solid var(--ink)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+tr[data-goto]{cursor:pointer}tr[data-goto]:hover td{background:var(--card)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;margin:1px 2px 1px 0;background:var(--acs);color:var(--ac);white-space:nowrap}
+.tag.ok{background:var(--tls);color:var(--tl)}
+.inj{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.inj select{width:auto;margin:0}
+.del{font-size:13px;min-height:36px;color:var(--mut);background:transparent;padding:4px 10px}
+.del.armed{color:#fff;background:var(--ac);border-color:var(--ac)}
+.empty{color:var(--mut);text-align:center;padding:24px 8px;border:1.5px dashed var(--line);border-radius:14px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs button{border:0;border-radius:0;background:transparent;font-size:11px;font-weight:700;color:var(--mut);min-height:56px;padding:6px 2px;border-top:3px solid transparent}
+nav.tabs button.on{color:var(--ac);border-top-color:var(--ac)}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;white-space:nowrap}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<header><b>コンディションノート</b><span class="num" id="hdate"></span></header>
+<div id="stat">読み込み中…</div>
+<section id="login" class="band" hidden style="max-width:560px;margin:0 auto">
+  <h1>ログイン</h1>
+  <p>部活のGoogleアカウント(大学のメールアドレス)でログインしてください。</p>
+  <p class="note" id="inapp" hidden>LINEなどのアプリの中のブラウザではGoogleログインができません。右上のメニューから「ブラウザで開く」を選んで、SafariかChromeで開いてください。</p>
+  <button type="button" id="gbtn" class="go">Googleでログイン</button>
+  <p class="meta" id="lerr"></p>
+  <p class="meta">体重・コンディション・体調・怪我の記録は、本人とマネージャーだけが見られます。</p>
+</section>
+<main id="app" hidden>
+
+<section class="view" id="v-rec"><div class="band">
+  <h1>今日の記録</h1>
+  <div id="mebanner"></div>
+  <label class="fld" id="mewrap">記録する選手<select id="me"></select></label>
+  <div class="seg">
+    <button type="button" data-rtab="meal" class="on">食事</button><button type="button" data-rtab="wt">体重</button><button type="button" data-rtab="cond">コンディション</button><button type="button" data-rtab="sick">体調不良</button><button type="button" data-rtab="lift">ウェイト</button><button type="button" data-rtab="inj">怪我</button>
+  </div>
+
+  <form id="f-meal" class="rf">
+    <div class="row2"><label class="fld">日付<input type="date" name="date" required></label>
+    <label class="fld">いつ<select name="slot"><option>朝</option><option>昼</option><option>夕</option><option>間食</option></select></label></div>
+    <label class="fld">食べたもの<textarea name="text" rows="3" required placeholder="例:ごはん大盛り、鮭の塩焼き、味噌汁、サラダ、牛乳"></textarea></label>
+    <fieldset class="fld"><legend>入っていたもの(栄養フルコース)</legend><div class="chips" id="gchips"></div></fieldset>
+    <button class="go">食事を記録</button>
+  </form>
+
+  <form id="f-wt" class="rf" hidden>
+    <div class="row2"><label class="fld">日付<input type="date" name="date" required></label>
+    <label class="fld">体重(kg)<input type="number" name="kg" step="0.1" min="20" max="200" inputmode="decimal" required></label></div>
+    <p class="meta">同じ日にもう一度記録すると上書きされます。</p>
+    <button class="go">体重を記録</button>
+  </form>
+
+  <form id="f-cond" class="rf" hidden>
+    <div class="row2"><label class="fld">日付<input type="date" name="date" required></label>
+    <fieldset class="fld"><legend>タイミング</legend><div class="chips">
+      <label class="chip"><input type="radio" name="when" value="前" checked><span>練習前</span></label>
+      <label class="chip"><input type="radio" name="when" value="後"><span>練習後</span></label></div></fieldset></div>
+    <div id="c-pre">
+      <label class="fld">睡眠時間(時間)<input type="number" name="sleep" step="0.5" min="0" max="16" inputmode="decimal"></label>
+      <div class="fld scale" data-s="fatigue" data-a="1" data-b="5" data-t="疲労感" data-lo="元気" data-hi="とても疲れている"></div>
+      <div class="fld scale" data-s="pain" data-a="1" data-b="5" data-t="痛み・張り" data-lo="なし" data-hi="強い"></div>
+      <div class="fld scale" data-s="mood" data-a="1" data-b="5" data-t="やる気・気分" data-lo="低い" data-hi="高い"></div>
+      <label class="fld">練習前の体重(kg・任意)<input type="number" name="bwpre" step="0.1" min="20" max="200" inputmode="decimal"></label>
+    </div>
+    <div id="c-post" hidden>
+      <div class="fld scale" data-s="rpe" data-a="0" data-b="10" data-t="練習のきつさ(RPE)" data-lo="楽" data-hi="限界"></div>
+      <div class="row2"><label class="fld">練習時間(分)<input type="number" name="min" step="5" min="0" max="600" inputmode="numeric"></label>
+      <label class="fld">練習中に飲んだ量(ml)<input type="number" name="water" step="50" min="0" max="10000" inputmode="numeric"></label></div>
+      <label class="fld">練習後の体重(kg・任意)<input type="number" name="bwpost" step="0.1" min="20" max="200" inputmode="decimal"></label>
+      <p class="meta">練習前と後の体重を両方入れると、汗で減った割合(脱水の目安)が出ます。2%を超えると要注意です。</p>
+    </div>
+    <label class="fld">メモ<input name="memo" placeholder="例:右ふくらはぎが少し張る"></label>
+    <p class="meta">同じ日・同じタイミングは上書きされます。</p>
+    <button class="go">コンディションを記録</button>
+  </form>
+
+  <form id="f-lift" class="rf" hidden>
+    <div class="row2"><label class="fld">日付<input type="date" name="date" required></label>
+    <label class="fld">種目<select name="ex" id="exsel"></select></label></div>
+    <label class="fld" id="exother" hidden>種目名<input name="exname" placeholder="例:ハングクリーン"></label>
+    <div class="row2"><label class="fld">重量(kg)<input type="number" name="kg" step="0.5" min="0" max="500" inputmode="decimal" required></label>
+    <label class="fld">回数<input type="number" name="reps" step="1" min="1" max="30" value="1" inputmode="numeric" required></label></div>
+    <p class="meta">2回以上挙げたときは、1回挙げられる重さ(推定MAX)に換算してランキングに使います。</p>
+    <label class="fld">メモ<input name="memo" placeholder="例:MAX測定、補助あり"></label>
+    <button class="go">ウェイトを記録</button>
+  </form>
+
+  <div id="f-sickwrap" class="rf" hidden>
+    <form id="f-sick">
+      <div class="row2"><label class="fld">日付<input type="date" name="date" required></label>
+      <label class="fld">体温(℃・任意)<input type="number" name="temp" step="0.1" min="34" max="42" inputmode="decimal"></label></div>
+      <fieldset class="fld"><legend>症状</legend><div class="chips" id="symchips"></div></fieldset>
+      <label class="fld">練習<select name="join"><option>参加</option><option>一部参加</option><option>見学</option><option>欠席</option></select></label>
+      <label class="fld">メモ<input name="memo" placeholder="例:朝から喉が痛い、病院に行く予定"></label>
+      <button class="go">体調不良を記録</button>
+    </form>
+    <h2>最近の体調不良</h2>
+    <div id="sicklist"></div>
+  </div>
+
+  <div id="f-injwrap" class="rf" hidden>
+    <form id="f-inj">
+      <div class="row2"><label class="fld">部位<input name="part" required placeholder="例:左足首(捻挫)"></label>
+      <label class="fld">状態<select name="status"><option>離脱中</option><option>部分合流</option><option>完全復帰</option></select></label></div>
+      <div class="row2"><label class="fld">いつ起きた?<select name="scene"><option>練習中</option><option>試合中</option><option>練習外</option></select></label>
+      <label class="fld">どんな場面で<input name="how" placeholder="例:着地でひねった"></label></div>
+      <div class="row2"><label class="fld">受傷日<input type="date" name="start" required></label>
+      <label class="fld">復帰予定日<input type="date" name="ret"></label></div>
+      <label class="fld">メモ<input name="memo" placeholder="例:病院の診断、リハビリ内容"></label>
+      <button class="go">怪我を登録</button>
+    </form>
+    <h2>怪我の状況</h2>
+    <div id="injlist"></div>
+  </div>
+</div></section>
+
+<section class="view" id="v-feed" hidden><div class="band">
+  <h1>食事チェック</h1>
+  <p class="sub">直近14日の食事に、班の人がひとことアドバイスできます。</p>
+  <label class="fld">班で絞り込む<select id="fh"></select></label>
+  <div id="feed"></div>
+</div></section>
+
+<section class="view" id="v-player" hidden><div class="band">
+  <h1 id="ptitle">個人の記録</h1>
+  <div class="row2"><label class="fld" id="pvwrap">選手<select id="pv"></select></label>
+  <div class="seg" id="per" style="margin-bottom:14px"><button type="button" data-per="7" class="on">7日</button><button type="button" data-per="30">30日</button></div></div>
+  <div id="pbody"></div>
+</div></section>
+
+<section class="view" id="v-rank" hidden><div class="band">
+  <h1>ウェイトランキング</h1>
+  <p class="sub">各選手のベスト記録(推定MAX)で順位をつけています。</p>
+  <div class="seg" id="rkex"></div>
+  <div class="seg"><button type="button" data-rk="kg" class="on">重さ</button><button type="button" data-rk="bw" id="rkbw">体重比</button></div>
+  <div id="rkbody"></div>
+</div></section>
+
+<section class="view" id="v-team" hidden><div class="band">
+  <h1>チーム一覧</h1>
+  <p class="sub">直近7日の集計。行をタップすると個人ページへ。</p>
+  <div id="tbody"></div>
+</div></section>
+
+<section class="view" id="v-members" hidden><div class="band">
+  <h1 id="mtitle">選手登録</h1>
+  <p class="sub" id="msub"></p>
+  <form id="f-pl">
+    <label class="fld">名前<input name="name" required placeholder="例:山田 花子"></label>
+    <div class="row2"><label class="fld">班<input name="han" placeholder="例:A班"></label>
+    <label class="fld">学年・ポジション<input name="pos" placeholder="例:2年 FW"></label></div>
+    <label class="fld">調子がいいと感じる睡眠時間(時間・任意)<input type="number" name="sleepGoal" step="0.5" min="3" max="12" inputmode="decimal" placeholder="例:7.5"></label>
+    <button class="go" id="plbtn">選手を追加</button>
+  </form>
+  <h2 id="plh">登録済みの選手</h2>
+  <div id="plist"></div>
+  <div id="pvbox"></div>
+  <p class="meta" style="margin-top:22px">ログイン中:<span id="who"></span> <button type="button" id="logout" class="del">ログアウト</button></p>
+  <h2>使い方</h2>
+  <div class="card" style="font-size:15px">
+    <p style="margin-top:0">① 部員はGoogleアカウントでログインして、プロフィールを登録します。マネージャーが承認すると記録できるようになります。</p>
+    <p>② 承認されたあとは、開くだけで自分の記録画面になります。ホーム画面に追加するとアプリのように使えます。</p>
+    <p>③ 班の人は「食事チェック」で足りない栄養をコメントで伝えます。</p>
+    <p style="margin-bottom:0">④ 「個人」で1人ずつの推移、「ランキング」でウェイトの順位、「チーム」で全員の状況と要注意ポイントが見られます。</p>
+  </div>
+</div></section>
+</main>
+
+<nav class="tabs" id="nav" hidden>
+  <button data-tab="rec">記録</button><button data-tab="feed">食事チェック</button><button data-tab="player">個人</button><button data-tab="rank">ランキング</button><button data-tab="team" id="tabteam">チーム</button><button data-tab="members" id="tabm">選手登録</button>
+</nav>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const S={players:[],meals:[],weights:[],conds:[],injuries:[],comments:[],sick:[]};
+const SYM=['発熱','頭痛','喉の痛み','せき・鼻水','腹痛・下痢','吐き気','だるさ','めまい','その他'];
+const G=[['staple','主食'],['main','主菜'],['side','副菜'],['milk','乳製品'],['fruit','果物']];
+const GL=Object.fromEntries(G);
+let db=null,user=null,uid=null,fbUser=null,approvedMe=false,per=7,isOwner=false,staff=false,staffReal=false,preview=false,ready=false,prefilled=false;
+const myPlayer=()=>S.players.find(p=>uid&&p.id===uid);
+S.approved=new Set();
+S.goals=[];S.lifts=[];let rkEx='ベンチプレス',rkMode='kg';
+const EX=['ベンチプレス','スクワット','デッドリフト','クリーン'];
+const e1rm=x=>x.reps>1?x.kg*(1+x.reps/30):x.kg;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const dd=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const md=s=>s?Number(s.slice(5,7))+'/'+Number(s.slice(8,10)):'';
+const num=v=>v===''||v==null?null:Number(v);
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const pName=id=>(S.players.find(p=>p.id===id)||{}).name||'(削除された選手)';
+const status=t=>{$('#stat').textContent=t};
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200)};
+
+{const d=new Date();$('#hdate').textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+'日月火水木金土'[d.getDay()]}
+$('#gchips').innerHTML=G.map(([k,l])=>`<label class="chip"><input type="checkbox" name="g" value="${k}"><span>${l}</span></label>`).join('');
+$('#exsel').innerHTML=EX.map(x=>`<option>${x}</option>`).join('')+'<option value="">その他</option>';
+$('#exsel').addEventListener('change',e=>{$('#exother').hidden=e.target.value!==''});
+$('#symchips').innerHTML=SYM.map(x=>`<label class="chip"><input type="checkbox" name="sym" value="${x}"><span>${x}</span></label>`).join('');
+document.querySelectorAll('.scale').forEach(el=>{const a=+el.dataset.a,b=+el.dataset.b,n=el.dataset.s;let h='';for(let i=a;i<=b;i++)h+=`<label class="chip"><input type="radio" name="${n}" value="${i}"><span class="num">${i}</span></label>`;el.innerHTML=`${el.dataset.t}<div class="chips" style="margin-top:6px">${h}</div><small><span>${a}:${el.dataset.lo}</span><span>${b}:${el.dataset.hi}</span></small>`});
+const setDates=()=>document.querySelectorAll('.rf input[type=date][name=date],#f-inj input[name=start]').forEach(i=>{if(!i.value)i.value=today()});
+setDates();
+
+/* ---------- タブ ---------- */
+const TABS=['rec','feed','player','rank','team','members'];
+function show(t){if(!TABS.includes(t)||(t==='team'&&!staff))t='rec';TABS.forEach(x=>{$('#v-'+x).hidden=x!==t});document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);window.scrollTo(0,0);render()}
+function rtab(t){document.querySelectorAll('[data-rtab]').forEach(b=>b.classList.toggle('on',b.dataset.rtab===t));$('#f-meal').hidden=t!=='meal';$('#f-wt').hidden=t!=='wt';$('#f-cond').hidden=t!=='cond';$('#f-sickwrap').hidden=t!=='sick';$('#f-lift').hidden=t!=='lift';$('#f-injwrap').hidden=t!=='inj'}
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ---------- 保存 ---------- */
+/* 保存先:priv/{選手}_{年月} = 本人とマネージャーだけ / pub/{選手}_{年月} = 食事(部員全員) / lifts/{選手} / cm/{書いた人}_{年月} = コメント */
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ymOf=(n=0)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
+const PRIV=['weights','conds','injuries','sick','goals'];
+function route(type,data){const pid=data.pid;
+  if(type==='injuries'||type==='goals')return{col:'priv',doc:pid+'_all',field:type,base:{pid,ym:'all'}};
+  if(PRIV.includes(type)){const ym=data.date.slice(0,7);return{col:'priv',doc:pid+'_'+ym,field:type,base:{pid,ym}}}
+  if(type==='meals'){const ym=data.date.slice(0,7),han=(S.players.find(p=>p.id===pid)||{}).han||'';return{col:'pub',doc:pid+'_'+ym,field:'meals',base:{pid,ym,han,hm:han+'_'+ym}}}
+  if(type==='lifts')return{col:'lifts',doc:pid,field:'items',base:{pid}};
+  if(type==='comments'){const ym=ymOf(0);return{col:'cm',doc:uid+'_'+ym,field:'items',base:{uid,ym}}}
+  throw new Error('unknown '+type)}
+function mutate(col,docId,field,fn,base){const ref=db.collection(col).doc(docId);
+  return db.runTransaction(async tx=>{const s=await tx.get(ref);const d=s.exists?s.data():{};const arr=fn([...(d[field]||[])]);tx.set(ref,Object.assign({},d,base||{},{[field]:arr}))})}
+const errMsg=e=>e&&e.code==='permission-denied'?'このアカウントでは書き込めません(承認待ちかもしれません)':e&&e.code==='unavailable'?'通信できませんでした':'保存できませんでした';
+async function save(type,key,data,msg){
+  if(!db||!uid){toast('ログインしてください');return false}
+  const rt=route(type,data),item=Object.assign({},data,{id:rid(),uid},key?{key}:{});delete item.by;
+  try{await mutate(rt.col,rt.doc,rt.field,arr=>{if(key)arr=arr.filter(x=>x.key!==key);arr.push(item);return arr},rt.base);toast(msg||'保存しました');return true}
+  catch(e){console.error(e);toast(errMsg(e));return false}
+}
+async function modItem(ref,fn,msg){const [col,doc,field,id]=ref.split('|');try{await mutate(col,doc,field,arr=>fn(arr,id));toast(msg)}catch(e){console.error(e);toast(errMsg(e))}}
+const canMod=x=>!!x&&(staff||(uid&&(x.uid===uid||(x.pid===uid&&!String(x._ref||'').startsWith('cm|')))));
+const refOf=(col,x)=>x._ref;
+const delBtn=(col,x)=>col==='players'?(staff?`<button class="del" data-delp="${esc(x.id)}">削除</button>`:''):canMod(x)?`<button class="del" data-del="${esc(x._ref)}">削除</button>`:'';
+const needMe=()=>{if(!staff){const mp=myPlayer();if(!mp){toast('先に自分を登録してください');show('members');return null}if(!approvedMe){toast('マネージャーの承認待ちです');return null}return mp.id}const p=$('#me').value;if(!p)toast('先に「記録する選手」を選んでください');return p};
+
+$('#f-meal').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),pid=needMe();if(!pid)return;
+  const ok=await save('meals',null,{pid,date:fd.get('date'),slot:fd.get('slot'),text:String(fd.get('text')).trim(),g:fd.getAll('g'),by:uid||'',at:Date.now()},'食事を記録しました');
+  if(ok){f.text.value='';f.querySelectorAll('[name=g]').forEach(c=>c.checked=false)}});
+$('#f-wt').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target),pid=needMe();if(!pid)return;const date=fd.get('date');
+  if(await save('weights',pid+'_'+date,{pid,date,kg:num(fd.get('kg')),at:Date.now()},'体重を記録しました'))e.target.kg.value=''});
+$('#f-cond').addEventListener('change',e=>{if(e.target.name==='when'){const pre=e.target.value==='前';$('#c-pre').hidden=!pre;$('#c-post').hidden=pre}});
+$('#f-cond').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),pid=needMe();if(!pid)return;const date=fd.get('date'),when=fd.get('when');
+  const d={pid,date,when,memo:String(fd.get('memo')||'').trim(),at:Date.now()};
+  if(when==='前'){d.sleep=num(fd.get('sleep'));d.fatigue=num(fd.get('fatigue'));d.pain=num(fd.get('pain'));d.mood=num(fd.get('mood'));d.bw=num(fd.get('bwpre'));if(d.fatigue==null)return toast('疲労感を選んでください')}
+  else{d.rpe=num(fd.get('rpe'));d.min=num(fd.get('min'));d.water=num(fd.get('water'));d.bw=num(fd.get('bwpost'));if(d.rpe==null)return toast('きつさ(RPE)を選んでください')}
+  if(await save('conds',pid+'_'+date+'_'+(when==='前'?'pre':'post'),d,'コンディションを記録しました')){f.querySelectorAll('input[type=radio]:not([name=when])').forEach(r=>r.checked=false);['sleep','min','memo','water','bwpre','bwpost'].forEach(n=>f[n].value='')}});
+$('#f-inj').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),pid=needMe();if(!pid)return;
+  if(await save('injuries',null,{pid,part:String(fd.get('part')).trim(),status:fd.get('status'),scene:fd.get('scene'),how:String(fd.get('how')||'').trim(),start:fd.get('start'),ret:fd.get('ret')||'',memo:String(fd.get('memo')||'').trim(),at:Date.now()},'怪我を登録しました')){f.part.value='';f.memo.value='';f.ret.value='';f.how.value=''}});
+$('#f-lift').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),pid=needMe();if(!pid)return;const ex=fd.get('ex')||String(fd.get('exname')||'').trim();if(!ex)return toast('種目名を入れてください');
+  if(await save('lifts',null,{pid,date:fd.get('date'),ex,kg:num(fd.get('kg')),reps:num(fd.get('reps'))||1,memo:String(fd.get('memo')||'').trim(),at:Date.now()},'ウェイトを記録しました')){f.kg.value='';f.reps.value='1';f.memo.value=''}});
+$('#f-sick').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),pid=needMe();if(!pid)return;const sym=fd.getAll('sym');if(!sym.length)return toast('症状を1つ以上選んでください');
+  if(await save('sick',null,{pid,date:fd.get('date'),sym,temp:num(fd.get('temp')),join:fd.get('join'),memo:String(fd.get('memo')||'').trim(),by:uid||'',at:Date.now()},'体調不良を記録しました')){f.querySelectorAll('[name=sym]').forEach(c=>c.checked=false);f.temp.value='';f.memo.value=''}});
+$('#f-pl').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f);if(!db||!uid)return toast('ログインしてください');
+  const body={name:String(fd.get('name')).trim(),han:String(fd.get('han')||'').trim(),pos:String(fd.get('pos')||'').trim(),at:Date.now()},sg=num(fd.get('sleepGoal'));
+  try{let id;
+    if(staff){const ref=await db.collection('players').add(Object.assign(body,{proxy:true,uid}));id=ref.id}
+    else{id=uid;await db.collection('players').doc(uid).set(Object.assign(body,{uid,email:(fbUser&&fbUser.email)||''}),{merge:true})}
+    if(sg!=null&&(staff||approvedMe))await save('goals','g_'+id,{pid:id,v:sg,at:Date.now()},'');
+    toast(staff?'選手を追加しました':'プロフィールを保存しました');if(staff){f.name.value='';f.pos.value='';f.sleepGoal.value=''}else if(approvedMe)show('rec')}
+  catch(err){console.error(err);toast(errMsg(err))}});
+
+/* ---------- クリック ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-goto]');if(!b)return;
+  if(b.dataset.tab)return show(b.dataset.tab);
+  if(b.dataset.rtab)return rtab(b.dataset.rtab);
+  if(b.dataset.per){per=+b.dataset.per;document.querySelectorAll('[data-per]').forEach(x=>x.classList.toggle('on',x===b));return renderPlayer()}
+  if(b.dataset.approve){try{await db.collection('approved').doc(b.dataset.approve).set({at:Date.now(),by:uid});toast('承認しました')}catch(err){toast(errMsg(err))}return}
+  if(b.dataset.delp){if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='本当に削除';setTimeout(()=>{b.classList.remove('armed');b.textContent='削除'},3000);return}
+    try{await db.collection('players').doc(b.dataset.delp).delete();toast('削除しました')}catch(err){toast(errMsg(err))}return}
+  if(b.dataset.preview){preview=b.dataset.preview==='1';staff=staffReal&&!preview;prefilled=false;if(!staff&&rkMode==='bw')rkMode='kg';show('rec');return}
+  if(b.dataset.rkx!=null){rkEx=b.dataset.rkx;return renderRank()}
+  if(b.dataset.rk){rkMode=b.dataset.rk;document.querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));return renderRank()}
+  if(b.dataset.sg){const v=num($('#sg').value);if(v!=null&&(v<3||v>12))return toast('3〜12時間で入れてください');await save('goals','g_'+b.dataset.sg,{pid:b.dataset.sg,v,at:Date.now()},'目標の睡眠時間を保存しました');return}
+  if(b.dataset.goto){$('#pv').value=b.dataset.goto;ls.set('pv',b.dataset.goto);return show('player')}
+  if(b.dataset.qc){const i=document.querySelector(`.cbox input[data-mid="${CSS.escape(b.dataset.mid)}"]`);if(i){i.value=b.dataset.qc;i.focus()}return}
+  if(b.dataset.send){const i=document.querySelector(`.cbox input[data-mid="${CSS.escape(b.dataset.send)}"]`);const t=i&&i.value.trim();if(!t)return;const m=S.meals.find(x=>x.id===b.dataset.send);
+    const mp=myPlayer();if(!staff&&!approvedMe)return toast('マネージャーの承認待ちです');
+    if(await save('comments',null,{mid:b.dataset.send,pid:m?m.pid:'',text:t,name:(mp&&!staff?mp.name:(fbUser&&fbUser.displayName)||'マネージャー'),at:Date.now()},'コメントしました'))i.value='';return}
+  if(b.dataset.del){if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='本当に削除';setTimeout(()=>{b.classList.remove('armed');b.textContent='削除'},3000);return}
+    modItem(b.dataset.del,(items,id)=>items.filter(x=>x.id!==id),'削除しました')}
+  if(b.id==='logout'){firebase.auth().signOut();return}
+});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='me')ls.set('me',t.value);
+  if(t.id==='pv'){ls.set('pv',t.value);renderPlayer()}
+  if(t.id==='fh'){ls.set('fh',t.value);renderFeed()}
+  if(t.dataset.inj){const v=t.value;modItem(t.dataset.inj,(items,id)=>items.map(x=>x.id===id?Object.assign({},x,{status:v}):x),'状態を更新しました')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.cbox input')){e.preventDefault();const b=document.querySelector(`[data-send="${CSS.escape(e.target.dataset.mid)}"]`);b&&b.click()}});
+
+/* ---------- 集計 ---------- */
+const range=n=>{const to=today();return{from:addDays(to,-(n-1)),to}};
+const inR=(d,r)=>d>=r.from&&d<=r.to;
+const balance=ms=>G.map(([k,l])=>({k,l,p:ms.length?ms.filter(m=>(m.g||[]).includes(k)).length/ms.length:null}));
+const wsOf=pid=>S.weights.filter(w=>w.pid===pid&&w.kg!=null).sort((a,b)=>a.date<b.date?-1:1);
+const condsOf=(pid,when)=>S.conds.filter(c=>c.pid===pid&&c.when===when).sort((a,b)=>a.date<b.date?-1:1);
+const activeInj=pid=>S.injuries.filter(i=>i.pid===pid&&i.status!=='完全復帰').sort((a,b)=>a.start<b.start?1:-1);
+const dehyd=pid=>{const pre=condsOf(pid,'前'),out=[];condsOf(pid,'後').forEach(c=>{const p=pre.find(x=>x.date===c.date);if(p&&p.bw&&c.bw)out.push({date:c.date,pct:(p.bw-c.bw)/p.bw*100})});return out};
+const cscore=c=>(c.fatigue==null||c.pain==null||c.mood==null)?null:Math.round((c.mood+(6-c.fatigue)+(6-c.pain)-3)/12*100);
+function sleepInfo(pid){const pre=condsOf(pid,'前').filter(c=>c.sleep!=null&&cscore(c)!=null),bins={};
+  pre.forEach(c=>{const k=Math.round(c.sleep*2)/2;(bins[k]=bins[k]||[]).push(cscore(c))});
+  const rows=Object.keys(bins).map(Number).sort((a,b)=>a-b).map(h=>({h,n:bins[h].length,s:avg(bins[h])}));
+  let rec=null;if(pre.length>=8){const ok=rows.filter(x=>x.n>=2);if(ok.length)rec=ok.reduce((a,b)=>b.s>a.s?b:a)}
+  return{n:pre.length,rows,rec}}
+const goalOf=pid=>{const p0=S.players.find(x=>x.id===pid)||{},gl=S.goals.filter(x=>x.pid===pid).sort((a,b)=>(a.at||0)-(b.at||0)).at(-1),p=gl?{sleepGoal:gl.v}:p0;const si=sleepInfo(pid);return{self:p.sleepGoal||null,data:si.rec?si.rec.h:null,use:p.sleepGoal||(si.rec&&si.rec.h)||7}};
+const sickOf=pid=>S.sick.filter(x=>x.pid===pid).sort((a,b)=>a.date<b.date?1:-1);
+function alertsFor(pid){const r=range(7),a=[];
+  const pre=condsOf(pid,'前').filter(c=>inR(c.date,r)).at(-1);
+  if(pre){if(pre.fatigue>=4)a.push('疲労大');if(pre.pain>=4)a.push('痛み強');}
+  const sl7=avg(condsOf(pid,'前').filter(c=>inR(c.date,r)&&c.sleep!=null).map(c=>c.sleep));if(sl7!=null&&sl7<goalOf(pid).use-1)a.push('睡眠不足');
+  const ms=S.meals.filter(m=>m.pid===pid&&inR(m.date,r));
+  if(ms.length>=3)balance(ms).forEach(b=>{if(b.p<0.5)a.push(b.l+'不足')});
+  const last=S.meals.filter(m=>m.pid===pid).map(m=>m.date).sort().at(-1);
+  if(!last||dd(last,today())>=3)a.push('食事未記録');
+  const dh=dehyd(pid).filter(x=>inR(x.date,r)).at(-1);if(dh&&dh.pct>2)a.push('脱水注意');
+  const sk=sickOf(pid)[0];if(sk&&dd(sk.date,today())<=2)a.push('体調不良');
+  const inj=activeInj(pid)[0];if(inj)a.push(inj.status);
+  return a}
+
+/* ---------- 描画 ---------- */
+function fillSel(el,key,withAll){const prev=el.value||ls.get(key)||'';const mp=myPlayer();const ps=(staff?[...S.players]:(mp?[mp]:[])).sort((a,b)=>(a.han||'').localeCompare(b.han||'')||(a.name||'').localeCompare(b.name||''));
+  el.innerHTML=(withAll?'':'<option value="">選手を選ぶ</option>')+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.han?'('+esc(p.han)+')':''}</option>`).join('');
+  if(!staff&&mp)el.value=mp.id;else if(ps.some(p=>p.id===prev))el.value=prev;else if(withAll&&ps[0])el.value=ps[0].id}
+function renderRole(){const mp=myPlayer();
+  $('#pvbox').innerHTML=staffReal&&!preview?'<h2>部員からの見え方</h2><p class="meta">部員がログインしたときの画面を確認できます。</p><button type="button" data-preview="1">部員の画面で確認する</button>':'';
+  $('#stat').textContent=preview?'部員の画面を表示中です(確認用)':($('#stat').textContent.startsWith('部員の画面')?'':$('#stat').textContent);
+  if(preview&&!$('#prevexit')){const b=document.createElement('button');b.id='prevexit';b.type='button';b.dataset.preview='0';b.textContent='マネージャー画面に戻る';b.style.cssText='margin-left:10px;min-height:32px;padding:2px 10px;font-size:13px';$('#stat').append(b)}
+  $('#mewrap').hidden=!staff;$('#pvwrap').hidden=!staff;$('#tabteam').hidden=!staff;$('#rkbw').hidden=!staff;$('#plh').hidden=!staff;$('#plist').hidden=!staff;
+  document.querySelector('nav.tabs').style.gridTemplateColumns=`repeat(${staff?6:5},minmax(0,1fr))`;
+  $('#tabm').textContent=staff?'選手登録':'プロフィール';$('#mtitle').textContent=staff?'選手登録':'自分のプロフィール';
+  $('#msub').textContent=staff?'部員は自分でログインして登録します。下の一覧で「承認」を押すと記録できるようになります。スマホを持っていない選手などは、ここから代わりに登録できます。':'名前と班は部員全員に見えます。体重・コンディション・体調・怪我は、あなたとマネージャーだけが見られます。';
+  $('#plbtn').textContent=staff?'選手を追加':mp?'プロフィールを保存':'登録する';
+  if(!staff&&mp&&!prefilled){const f=$('#f-pl');f.name.value=mp.name||'';f.han.value=mp.han||'';f.pos.value=mp.pos||'';const g=goalOf(mp.id).self;f.sleepGoal.value=g??'';prefilled=true}
+  $('#mebanner').innerHTML=staff?'':mp&&!approvedMe?'<div class="note">プロフィールを登録しました。<b>マネージャーの承認待ち</b>です。承認されると記録できるようになります。</div>':mp?`<p class="sub" style="margin-top:-6px"><b>${esc(mp.name)}</b> さんの記録${mp.han?'('+esc(mp.han)+')':''}</p>`:ready?'<div class="note">はじめに、自分の名前と班を登録してください。<div style="margin-top:8px"><button type="button" data-tab="members">登録する</button></div></div>':''}
+function render(){renderRole();fillSel($('#me'),'me');fillSel($('#pv'),'pv',true);renderInj();renderSick();renderFeed();renderPlayer();renderTeam();renderRank();renderPlist()}
+
+function renderInj(){const list=[...S.injuries].sort((a,b)=>(a.status==='完全復帰')-(b.status==='完全復帰')||(a.start<b.start?1:-1));
+  $('#injlist').innerHTML=list.length?list.map(i=>{const left=i.ret?dd(today(),i.ret):null;return`<div class="card"><div class="inj"><div><b>${esc(pName(i.pid))}</b> ${esc(i.part)}</div>
+  <select data-inj="${esc(refOf('injuries',i))}" aria-label="状態"${canMod(i)?'':' disabled'}>${['離脱中','部分合流','完全復帰'].map(s=>`<option${s===i.status?' selected':''}>${s}</option>`).join('')}</select></div>
+  <div class="meta">${i.scene?esc(i.scene)+(i.how?'('+esc(i.how)+')':'')+' ・ ':''}受傷 ${esc(md(i.start))}${i.ret?` ・ 復帰予定 ${esc(md(i.ret))}`:''}${left!=null&&i.status!=='完全復帰'?` ・ <b class="${left<0?'up':''}">${left>=0?'あと'+left+'日':left*-1+'日超過'}</b>`:''}</div>
+  ${i.memo?`<div style="font-size:14px;margin-top:4px">${esc(i.memo)}</div>`:''}<div style="text-align:right">${delBtn('injuries',i)}</div></div>`}).join(''):'<div class="empty">登録された怪我はありません</div>'}
+
+function sickCard(x,who){return`<div class="card">${who?`<b>${esc(pName(x.pid))}</b> `:''}<span class="meta">${esc(md(x.date))}${x.temp?` ・ ${esc(x.temp)}℃`:''} ・ 練習${esc(x.join==='参加'?'参加':x.join)}</span><div class="gs">${(x.sym||[]).map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div>${x.memo?`<div style="font-size:14px">${esc(x.memo)}</div>`:''}${who?`<div style="text-align:right">${delBtn('sick',x)}</div>`:''}</div>`}
+function renderSick(){const r=range(14),l=S.sick.filter(x=>inR(x.date,r)).sort((a,b)=>a.date<b.date?1:-1);$('#sicklist').innerHTML=l.length?l.map(x=>sickCard(x,true)).join(''):'<div class="empty">直近14日の体調不良はありません</div>'}
+function renderFeed(){const sel=$('#fh'),hans=[...new Set(S.players.map(p=>p.han).filter(Boolean))].sort();const pv=sel.value||ls.get('fh')||(!staff&&myPlayer()?myPlayer().han||'':'');
+  sel.innerHTML='<option value="">すべての班</option>'+hans.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('');sel.value=hans.includes(pv)?pv:'';
+  const keep={};document.querySelectorAll('.cbox input').forEach(i=>{if(i.value)keep[i.dataset.mid]=i.value});
+  const r=range(14),han=sel.value,hp=new Map(S.players.map(p=>[p.id,p]));
+  const ms=S.meals.filter(m=>inR(m.date,r)&&(!han||(hp.get(m.pid)||{}).han===han)).sort((a,b)=>a.date===b.date?(b.at||0)-(a.at||0):a.date<b.date?1:-1).slice(0,80);
+  $('#feed').innerHTML=ms.length?ms.map(m=>{const g=m.g||[],miss=G.filter(([k])=>!g.includes(k));const cs=S.comments.filter(c=>c.mid===m.id).sort((a,b)=>(a.at||0)-(b.at||0));
+   return`<div class="card"><div><b>${esc(pName(m.pid))}</b> <span class="meta">${esc((hp.get(m.pid)||{}).han||'')} ・ ${esc(md(m.date))} ${esc(m.slot)}</span></div>
+   <div style="margin-top:4px">${esc(m.text)}</div>
+   <div class="gs">${G.map(([k,l])=>`<span class="g${g.includes(k)?'':' no'}">${l}</span>`).join('')}</div>
+   ${cs.map(c=>`<div class="cm"><b>${esc(c.name||'メンバー')}</b>${esc(c.text)}</div>`).join('')}
+   ${miss.length?`<div class="qc">${miss.slice(0,3).map(([k,l])=>`<button type="button" data-mid="${esc(m.id)}" data-qc="${l}が足りないよ!">${l}が足りない</button>`).join('')}<button type="button" data-mid="${esc(m.id)}" data-qc="いい感じ!">いい感じ</button></div>`:''}
+   <div class="cbox"><input data-mid="${esc(m.id)}" placeholder="ひとことアドバイス" aria-label="コメント" value="${esc(keep[m.id]||'')}"><button type="button" data-send="${esc(m.id)}">送信</button></div>
+   <div style="text-align:right;margin-top:4px">${delBtn('meals',m)}</div></div>`}).join(''):'<div class="empty">直近14日の食事記録はまだありません</div>';
+}
+async function resolveNames(){if(!user||!user.profiles)return;const els=[...document.querySelectorAll('.who[data-u]')];const ids=[...new Set(els.map(e=>e.dataset.u).filter(Boolean))];if(!ids.length)return;
+  try{const ps=await user.profiles(ids);els.forEach(e=>{const p=ps&&ps[e.dataset.u];e.textContent=(p&&p.name)||'メンバー'})}catch(err){}}
+
+function kpi(label,val,unit,sub){return`<div class="kpi"><small>${label}</small><span class="num">${val}<small style="font-size:16px"> ${unit}</small></span><small>${sub||'&nbsp;'}</small></div>`}
+function renderPlayer(){const pid=$('#pv').value,body=$('#pbody');
+  if(!pid){$('#ptitle').textContent='個人の記録';body.innerHTML='<div class="empty">「選手登録」タブで選手を追加してください</div>';return}
+  const p=S.players.find(x=>x.id===pid)||{};$('#ptitle').textContent=(p.name||'')+' の記録';
+  const r=range(per),ms=S.meals.filter(m=>m.pid===pid&&inR(m.date,r)),bal=balance(ms);
+  const ws=wsOf(pid),wr=ws.filter(w=>inR(w.date,r)),wl=ws.at(-1);
+  const ch=wr.length>=2?wr.at(-1).kg-wr[0].kg:null;
+  const pre=condsOf(pid,'前').filter(c=>inR(c.date,r)),post=condsOf(pid,'後').filter(c=>inR(c.date,r));
+  const fa=avg(pre.map(c=>c.fatigue).filter(v=>v!=null)),sl=avg(pre.map(c=>c.sleep).filter(v=>v!=null));
+  const rp=avg(post.map(c=>c.rpe).filter(v=>v!=null)),load=post.reduce((s,c)=>s+(c.rpe||0)*(c.min||0),0);
+  const inj=activeInj(pid),bp=bal.filter(b=>b.p!=null),low=bp.filter(b=>b.p<0.5).map(b=>b.l);
+  const al=alertsFor(pid);
+  const dh=dehyd(pid).filter(x=>inR(x.date,r)),dha=avg(dh.map(x=>x.pct)),wa=avg(post.map(c=>c.water).filter(v=>v!=null)),sk=sickOf(pid).filter(x=>inR(x.date,r));
+  body.innerHTML=`${p.han||p.pos?`<p class="sub">${esc([p.han,p.pos].filter(Boolean).join(' ・ '))}</p>`:''}
+  ${al.length?`<div style="margin-bottom:12px">${al.map(a=>`<span class="tag">${esc(a)}</span>`).join('')}</div>`:''}
+  <div class="kpis">
+   ${kpi('体重(最新)',wl?wl.kg.toFixed(1):'—','kg',ch!=null?`期間内 <b class="${ch>0?'up':'dn'}">${ch>0?'+':''}${ch.toFixed(1)}kg</b>`:(wl?esc(md(wl.date))+' 記録':''))}
+   ${kpi('食事の記録',ms.length,'回',`${per}日間`)}
+   ${kpi('平均の疲労感',fa!=null?fa.toFixed(1):'—','/ 5',sl!=null?`睡眠 平均${sl.toFixed(1)}時間`:'')}
+   ${kpi('平均のきつさ',rp!=null?rp.toFixed(1):'—','/ 10',load?`練習負荷 合計${load}`:'')}
+  </div>
+  <h2>睡眠と調子</h2>${(()=>{const si=sleepInfo(pid),g=goalOf(pid),need=Math.max(0,8-si.n);
+   const slp=pre.filter(c=>c.sleep!=null),sa=avg(slp.map(c=>c.sleep)),debt=slp.reduce((t,c)=>t+Math.max(0,g.use-c.sleep),0);
+   const best=si.rec;let msg='';
+   if(sa!=null&&sa<g.use-0.5)msg+=`この${per}日の平均睡眠は${sa.toFixed(1)}時間で、目安の${g.use}時間より${(g.use-sa).toFixed(1)}時間短いです。`;
+   if(g.self&&g.data&&Math.abs(g.self-g.data)>=1)msg+=`本人の感覚(${g.self}時間)と、記録から見た調子のいい睡眠(${g.data}時間)にズレがあります。`;
+   return `<div class="kpis">${kpi('本人が調子いいと思う睡眠',g.self??'—','時間','')}${kpi('記録から見た調子のいい睡眠',g.data??'—','時間',g.data?`調子 平均${Math.round(best.s)}点(${best.n}回)`:`あと${need}回の記録で計算`)}${kpi('この期間の平均睡眠',sa!=null?sa.toFixed(1):'—','時間',slp.length?slp.length+'回の記録':'')}${kpi('目安に足りなかった合計',slp.length?debt.toFixed(1):'—','時間',`目安 ${g.use}時間で計算`)}</div>
+   <div class="row2" style="margin-top:12px"><label class="fld">調子がいい睡眠時間(本人の感覚)<input id="sg" type="number" step="0.5" min="3" max="12" inputmode="decimal" value="${esc(g.self??'')}"></label><button type="button" data-sg="${esc(pid)}" style="margin-bottom:14px">保存</button></div>
+   ${msg?`<div class="note">${esc(msg)}</div>`:''}
+   ${si.rows.length?`<p class="meta" style="margin-bottom:2px">睡眠時間ごとの調子(直近3か月・練習前の記録)</p>${si.rows.map(x=>`<div class="bar"><span style="text-align:left" class="num">${x.h}h</span><i><b class="${best&&x.h===best.h?'':'low'}" style="width:${Math.round(x.s)}%;${best&&x.h===best.h?'':'opacity:.55'}"></b></i><span><span class="num">${Math.round(x.s)}</span><small class="meta"> ${x.n}回</small></span></div>`).join('')}<p class="meta">調子=やる気が高く、疲労感と痛みが少ないほど高い点数(0〜100)。練習前に睡眠・疲労・痛み・気分をすべて入れた記録で計算します。</p>`:''}`})()}
+  <h2>水分補給</h2><div class="kpis">${kpi('練習中の飲水量(平均)',wa!=null?Math.round(wa):'—','ml',wa!=null?post.filter(c=>c.water!=null).length+'回の練習':'練習後に記録')}${kpi('練習での体重減少(平均)',dha!=null?dha.toFixed(1):'—','%',dh.length?`最大 <b class="${Math.max(...dh.map(x=>x.pct))>2?'up':''}">${Math.max(...dh.map(x=>x.pct)).toFixed(1)}%</b>`:'前後の体重で計算')}</div>
+  ${dh.some(x=>x.pct>2)?'<div class="note">練習で体重が2%以上減った日があります。練習中の水分補給を増やしましょう。</div>':''}
+  <h2>食事バランス</h2>
+  ${ms.length?bal.map(b=>`<div class="bar"><span style="text-align:left">${b.l}</span><i><b class="${b.p<0.5?'low':''}" style="width:${Math.round(b.p*100)}%"></b></i><span class="num">${Math.round(b.p*100)}%</span></div>`).join('')+
+   `<p class="meta">記録した食事のうち、その栄養が入っていた割合</p>${low.length?`<div class="note"><b>${esc(low.join('・'))}</b>が足りていません。</div>`:''}`:'<div class="empty">この期間の食事記録はありません</div>'}
+  <h2>体重の推移</h2><div class="fig"><svg id="ch-wt" role="img" aria-label="体重の推移"></svg></div>
+  <h2>練習前コンディション</h2><div class="fig"><svg id="ch-cd" role="img" aria-label="疲労感と痛みの推移"></svg></div>
+  <div class="leg"><span><i style="background:var(--ac)"></i>疲労感</span><span><i style="background:var(--tl)"></i>痛み・張り</span></div>
+  <h2>ウェイト</h2>${(()=>{const exs=[...new Set(S.lifts.filter(x=>x.pid===pid).map(x=>x.ex))];if(!exs.length)return '<p class="meta">ウェイトの記録はありません。</p>';
+   return exs.map(ex=>{const l=S.lifts.filter(x=>x.pid===pid&&x.ex===ex).sort((a,b)=>a.date<b.date?-1:1),b=bestOf(pid,ex),first=l[0],gain=e1rm(b)-e1rm(first);
+    return`<div class="card"><div class="inj"><b>${esc(ex)}</b><span class="num" style="font-size:24px">${e1rm(b).toFixed(1)}<small class="meta"> kg</small></span></div><div class="meta">ベスト ${esc(md(b.date))}(${esc(b.kg)}kg×${esc(b.reps||1)}回)${l.length>1&&gain>0?` ・ 最初の記録から <b class="up">+${gain.toFixed(1)}kg</b>`:''} ・ ${l.length}回記録</div></div>`}).join('')})()}
+  <h2>体調不良</h2>${sk.length?sk.map(x=>sickCard(x,false)).join(''):'<p class="meta">この期間の体調不良はありません。</p>'}
+  <h2>怪我</h2>${inj.length?inj.map(i=>`<div class="card"><b>${esc(i.part)}</b> <span class="tag">${esc(i.status)}</span><div class="meta">${i.scene?esc(i.scene)+' ・ ':''}受傷 ${esc(md(i.start))}${i.ret?' ・ 復帰予定 '+esc(md(i.ret)):''}</div></div>`).join(''):'<p class="meta">現在、怪我はありません。</p>'}
+  <h2>最近のメモ</h2>${(()=>{const mm=S.conds.filter(c=>c.pid===pid&&c.memo&&inR(c.date,r)).sort((a,b)=>a.date<b.date?1:-1).slice(0,5);return mm.length?mm.map(c=>`<div class="card"><span class="meta">${esc(md(c.date))} 練習${esc(c.when)}</span><div>${esc(c.memo)}</div></div>`).join(''):'<p class="meta">メモはありません。</p>'})()}`;
+  setChart('ch-wt',{r,series:[{c:'var(--tl)',pts:wr.map(w=>[w.date,w.kg])}],dec:1});
+  setChart('ch-cd',{r,series:[{c:'var(--ac)',pts:pre.filter(c=>c.fatigue!=null).map(c=>[c.date,c.fatigue])},{c:'var(--tl)',pts:pre.filter(c=>c.pain!=null).map(c=>[c.date,c.pain])}],y0:1,y1:5,dec:0})}
+
+const chartRO=new ResizeObserver(es=>es.forEach(e=>draw(e.target)));
+function setChart(id,cfg){const s=document.getElementById(id);if(!s)return;s._cfg=cfg;chartRO.observe(s);draw(s)}
+function draw(s){const c=s._cfg;if(!c)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const all=c.series.flatMap(x=>x.pts.map(p=>p[1]));
+  if(!all.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">この期間の記録はありません</text>`;return}
+  let y0=c.y0,y1=c.y1;if(y0==null){y0=Math.min(...all)-0.5;y1=Math.max(...all)+0.5}
+  const pl=40,pr=14,pt=16,pb=28,days=Math.max(1,dd(c.r.from,c.r.to));
+  const X=d=>pl+dd(c.r.from,d)/days*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb);
+  let h='';for(let i=0;i<=3;i++){const v=y0+(y1-y0)*i/3,y=Y(v);h+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v.toFixed(c.dec)}</text>`}
+  h+=`<text x="${pl}" y="${H-8}" font-size="12" fill="var(--mut)">${esc(md(c.r.from))}</text><text x="${W-pr}" y="${H-8}" text-anchor="end" font-size="12" fill="var(--mut)">${esc(md(c.r.to))}</text>`;
+  c.series.forEach(x=>{if(!x.pts.length)return;const d=x.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+    h+=`<path d="${d}" fill="none" stroke="${x.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`+x.pts.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.5" fill="${x.c}"/>`).join('')});
+  s.innerHTML=h}
+
+const bestOf=(pid,ex)=>S.lifts.filter(x=>x.pid===pid&&x.ex===ex&&x.kg!=null).reduce((b,x)=>!b||e1rm(x)>e1rm(b)?x:b,null);
+const bwAt=(pid,date)=>{const w=wsOf(pid).filter(x=>x.date<=date).at(-1)||wsOf(pid)[0];return w?w.kg:null};
+function renderRank(){const exs=[...new Set([...EX,...S.lifts.map(x=>x.ex)])];if(!exs.includes(rkEx))rkEx=exs[0];
+  $('#rkex').innerHTML=exs.map(x=>`<button type="button" data-rkx="${esc(x)}" class="${x===rkEx?'on':''}">${esc(x)}</button>`).join('');
+  const rows=S.players.map(p=>{const b=bestOf(p.id,rkEx);if(!b)return null;const v=e1rm(b),bw=bwAt(p.id,b.date);return{p,b,v,bw,score:rkMode==='bw'?(bw?v/bw:null):v}}).filter(x=>x&&x.score!=null).sort((a,b)=>b.score-a.score);
+  const noBw=rkMode==='bw'?S.players.filter(p=>bestOf(p.id,rkEx)&&!bwAt(p.id,'9999')).length:0;
+  $('#rkbody').innerHTML=rows.length?rows.map((x,i)=>`<div class="rk${i<3?' top':''}"><span class="num">${i+1}</span><div><b>${esc(x.p.name)}</b><div class="meta">${esc(x.p.han||'')} ${esc(md(x.b.date))} ・ ${esc(x.b.kg)}kg×${esc(x.b.reps||1)}回</div></div><span class="num v">${rkMode==='bw'?x.score.toFixed(2)+'<small> 倍</small>':x.v.toFixed(1)+'<small> kg</small>'}</span></div>`).join('')+(noBw?`<p class="meta">体重の記録がない${noBw}人は体重比のランキングに入っていません。</p>`:''):`<div class="empty">${esc(rkEx)}の記録はまだありません</div>`}
+function renderTeam(){const el=$('#tbody');if(!S.players.length){el.innerHTML='<div class="empty">「選手登録」タブで選手を追加してください</div>';return}
+  const r=range(7),ps=[...S.players].sort((a,b)=>(a.han||'').localeCompare(b.han||'')||(a.name||'').localeCompare(b.name||''));
+  el.innerHTML=`<table class="stack"><thead><tr><th>選手</th><th>班</th><th>体重</th><th>食事バランス</th><th>疲労(直近)</th><th>注意</th></tr></thead><tbody>${ps.map(p=>{
+    const ws=wsOf(p.id),wl=ws.at(-1),wr=ws.filter(w=>inR(w.date,r)),ch=wr.length>=2?wr.at(-1).kg-wr[0].kg:null;
+    const ms=S.meals.filter(m=>m.pid===p.id&&inR(m.date,r)),sc=ms.length?avg(balance(ms).map(b=>b.p)):null;
+    const pre=condsOf(p.id,'前').at(-1),al=alertsFor(p.id);
+    return`<tr data-goto="${esc(p.id)}"><td><b>${esc(p.name)}</b></td><td>${esc(p.han)}</td>
+    <td class="num">${wl?wl.kg.toFixed(1)+'kg':'—'}${ch!=null?` <small class="${ch>0?'up':'dn'}">${ch>0?'+':''}${ch.toFixed(1)}</small>`:''}</td>
+    <td>${sc!=null?`<span class="num">${Math.round(sc*100)}%</span> <small class="meta">${ms.length}食</small>`:'—'}</td>
+    <td>${pre&&pre.fatigue!=null?`<span class="num">${pre.fatigue}</span><small class="meta"> / 5 (${esc(md(pre.date))})</small>`:'—'}</td>
+    <td>${al.length?al.map(a=>`<span class="tag">${esc(a)}</span>`).join(''):'<span class="tag ok">問題なし</span>'}</td></tr>`}).join('')}</tbody></table>
+    <p class="meta">食事バランス=主食・主菜・副菜・乳製品・果物がそろっていた割合の平均。注意は疲労・痛み4以上、ある栄養が半分未満、3日以上食事未記録、直近7日の平均睡眠が目安より1時間以上短い(睡眠不足)、練習で体重2%以上減少(脱水注意)、2日以内の体調不良、怪我中で表示。</p>`}
+
+function renderPlist(){if(!staff)return;const st=p=>p.proxy?0:S.approved.has(p.id)?1:-1;
+  $('#plist').innerHTML=S.players.length?[...S.players].sort((a,b)=>st(a)-st(b)||(a.han||'').localeCompare(b.han||'')||(a.name||'').localeCompare(b.name||'')).map(p=>`<div class="card inj"><div><b>${esc(p.name)}</b> <span class="meta">${esc([p.han,p.pos].filter(Boolean).join(' ・ '))}</span>
+  <div class="meta">${p.proxy?'<span class="tag ok">代理登録</span>':S.approved.has(p.id)?'<span class="tag ok">承認済み</span>':'<span class="tag">承認待ち</span>'} ${esc(p.email||'')}</div></div>
+  <div>${!p.proxy&&!S.approved.has(p.id)?`<button type="button" data-approve="${esc(p.id)}" style="border-color:var(--ac);color:var(--ac);font-weight:700">承認</button> `:''}${delBtn('players',p)}</div></div>`).join(''):'<div class="empty">まだ選手がいません</div>'}
+
+/* ---------- 起動 ---------- */
+const store={};let unsubs=[];
+function listen(name,kind,q){unsubs.push(q.onSnapshot(snap=>{store[name]={kind,docs:snap.docs?snap.docs.map(d=>[d.id,d.data()]):(snap.exists?[[snap.id,snap.data()]]:[])};rebuild()},
+  err=>{console.error(name,err);status('データを読み込めませんでした('+(err.code||'error')+')')}))}
+function stopAll(){unsubs.forEach(u=>u());unsubs=[];for(const k in store)delete store[k]}
+function rebuild(){const parts=Object.values(store);const docsOf=k=>{const m=new Map();parts.filter(x=>x.kind===k).forEach(x=>x.docs.forEach(([id,d])=>m.set(id,d)));return[...m.entries()]};
+  const flat=(k,f)=>docsOf(k).flatMap(([id,d])=>(d[f]||[]).map(it=>Object.assign({},it,{_ref:`${k}|${id}|${f}|${it.id}`})));
+  S.players=docsOf('players').map(([id,d])=>Object.assign({},d,{id}));
+  S.approved=new Set(docsOf('approved').map(([id])=>id));
+  PRIV.forEach(t=>{let all=flat('priv',t);if(t==='weights'||t==='conds'){const m=new Map();all.forEach(x=>{const k=x.key||x.id,o=m.get(k);if(!o||(x.at||0)>(o.at||0))m.set(k,x)});all=[...m.values()]}S[t]=all});
+  S.meals=flat('pub','meals');S.comments=flat('cm','items');S.lifts=flat('lifts','items');
+  if(!staff)approvedMe=S.approved.has(uid);
+  maybeMember();ready=true;status('');render()}
+let memberOn=false,memberHan=null;
+function maybeMember(){if(staff||!approvedMe)return;const han=(myPlayer()||{}).han||'';
+  if(memberOn&&han===memberHan)return;memberHan=han;
+  if(!memberOn){memberOn=true;const y=[ymOf(0),ymOf(-1),ymOf(-2)];
+    listen('players','players',db.collection('players'));
+    y.concat(['all']).forEach(m=>listen('priv-'+m,'priv',db.collection('priv').doc(uid+'_'+m)));
+    y.slice(0,2).forEach(m=>listen('pubme-'+m,'pub',db.collection('pub').doc(uid+'_'+m)));
+    listen('cm','cm',db.collection('cm').where('ym','in',y.slice(0,2)));
+    listen('lifts','lifts',db.collection('lifts'))}
+  const y=[ymOf(0),ymOf(-1)];if(han)listen('pubhan-'+han,'pub',db.collection('pub').where('hm','in',y.map(m=>han+'_'+m)))}
+show(location.hash.slice(1)||'rec');
+(()=>{
+  if(/Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent))$('#inapp').hidden=false;
+  if(!window.firebase||!window.FIREBASE_CONFIG||!window.FIREBASE_CONFIG.apiKey){status('config.js にFirebaseの設定が入っていません');return}
+  firebase.initializeApp(window.FIREBASE_CONFIG);const auth=firebase.auth();db=firebase.firestore();
+  const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+  $('#gbtn').addEventListener('click',async()=>{$('#lerr').textContent='';try{await auth.signInWithPopup(prov)}catch(e){
+    if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))auth.signInWithRedirect(prov);
+    else if(e.code!=='auth/popup-closed-by-user')$('#lerr').textContent='ログインできませんでした('+e.code+')'}});
+  auth.getRedirectResult().catch(e=>{$('#lerr').textContent='ログインできませんでした('+e.code+')'});
+  auth.onAuthStateChanged(async u=>{stopAll();memberOn=false;memberHan=null;approvedMe=false;Object.keys(S).forEach(k=>{if(Array.isArray(S[k]))S[k]=[]});S.approved=new Set();prefilled=false;
+    fbUser=u;uid=u?u.uid:null;$('#login').hidden=!!u;$('#app').hidden=!u;$('#nav').hidden=!u;
+    if(!u){status('');return}
+    status('読み込み中…');$('#who').textContent=u.email||'';
+    let admins=[];try{const c=await db.collection('config').doc('admins').get();admins=((c.exists&&c.data().emails)||[]).map(x=>String(x).toLowerCase())}catch(e){console.error(e)}
+    staffReal=isOwner=admins.includes((u.email||'').toLowerCase());staff=staffReal;if(!staff&&rkMode==='bw')rkMode='kg';
+    if(staff){const y=[ymOf(0),ymOf(-1),ymOf(-2)];
+      listen('players','players',db.collection('players'));listen('approved','approved',db.collection('approved'));
+      listen('priv','priv',db.collection('priv').where('ym','in',y.concat(['all'])));
+      listen('pub','pub',db.collection('pub').where('ym','in',y.slice(0,2)));
+      listen('cm','cm',db.collection('cm').where('ym','in',y.slice(0,2)));
+      listen('lifts','lifts',db.collection('lifts'))}
+    else{listen('meplayer','players',db.collection('players').doc(uid));listen('meapproved','approved',db.collection('approved').doc(uid))}
+    show(location.hash.slice(1)||'rec')});
+})();
+}
+</script>
+</body>
+</html>
