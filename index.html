@@ -108,7 +108,7 @@ nav.tabs button.on{color:var(--ac);border-top-color:var(--ac)}
 <section id="login" class="band" hidden style="max-width:560px;margin:0 auto">
   <h1>ログイン</h1>
   <p>大学のメールアドレスでログインしてください。</p>
-  <p class="note" id="inapp" hidden>LINEなどのアプリの中のブラウザではGoogleログインができません。右上のメニューから「ブラウザで開く」を選んで、SafariかChromeで開いてください。</p>
+  <p class="note" id="inapp" hidden>LINEなどのアプリの中のブラウザではGoogleログインができません。画面の右下(機種によっては右上)のメニューから「ブラウザで開く」を選んで、SafariかChromeで開いてください。</p>
   <button type="button" id="gbtn" class="go">Googleでログイン</button>
   <p class="meta" id="lerr"></p>
   <p class="meta">体重・コンディション・体調・怪我の記録は、本人とマネージャーだけが見られます。</p>
@@ -118,6 +118,7 @@ nav.tabs button.on{color:var(--ac);border-top-color:var(--ac)}
 <section class="view" id="v-rec"><div class="band">
   <h1>今日の記録</h1>
   <div id="mebanner"></div>
+  <div id="remind"></div>
   <label class="fld" id="mewrap">記録する選手<select id="me"></select></label>
   <div class="seg">
     <button type="button" data-rtab="meal" class="on">食事</button><button type="button" data-rtab="wt">体重</button><button type="button" data-rtab="cond">コンディション</button><button type="button" data-rtab="sick">体調不良</button><button type="button" data-rtab="lift">ウェイト</button><button type="button" data-rtab="inj">怪我</button>
@@ -179,6 +180,7 @@ nav.tabs button.on{color:var(--ac);border-top-color:var(--ac)}
       <div class="row2"><label class="fld">日付<input type="date" name="date" required></label>
       <label class="fld">体温(℃・任意)<input type="number" name="temp" step="0.1" min="34" max="42" inputmode="decimal"></label></div>
       <fieldset class="fld"><legend>症状</legend><div class="chips" id="symchips"></div></fieldset>
+      <label class="fld" id="symother" hidden>その他の症状<input name="symo" placeholder="例:目のかゆみ、関節の痛み"></label>
       <label class="fld">練習<select name="join"><option>参加</option><option>一部参加</option><option>見学</option><option>欠席</option></select></label>
       <label class="fld">メモ<input name="memo" placeholder="例:朝から喉が痛い、病院に行く予定"></label>
       <button class="go">体調不良を記録</button>
@@ -380,8 +382,9 @@ $('#f-inj').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
 $('#f-lift').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),pid=needMe();if(!pid)return;const ex=fd.get('ex')||String(fd.get('exname')||'').trim();if(!ex)return toast('種目名を入れてください');
   const L={pid,date:fd.get('date'),ex,kg:num(fd.get('kg')),reps:num(fd.get('reps'))||1,memo:String(fd.get('memo')||'').trim(),at:Date.now()};const lid=await save('lifts',null,L,'ウェイトを記録しました');
   if(lid){const bw=bwAt(pid,L.date);if(bw)save('ratios','r_'+lid,{pid,lid,ex,date:L.date,ratio:e1rm(L)/bw,at:Date.now()},false);f.kg.value='';f.reps.value='1';f.memo.value=''}});
-$('#f-sick').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),pid=needMe();if(!pid)return;const sym=fd.getAll('sym');if(!sym.length)return toast('症状を1つ以上選んでください');
-  if(await save('sick',null,{pid,date:fd.get('date'),sym,temp:num(fd.get('temp')),join:fd.get('join'),memo:String(fd.get('memo')||'').trim(),by:uid||'',at:Date.now()},'体調不良を記録しました')){f.querySelectorAll('[name=sym]').forEach(c=>c.checked=false);f.temp.value='';f.memo.value=''}});
+$('#f-sick').addEventListener('change',e=>{if(e.target.name==='sym'&&e.target.value==='その他')$('#symother').hidden=!e.target.checked});
+$('#f-sick').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f),pid=needMe();if(!pid)return;const sym=fd.getAll('sym');if(!sym.length)return toast('症状を1つ以上選んでください');const symo=sym.includes('その他')?String(fd.get('symo')||'').trim():'';if(sym.includes('その他')&&!symo)return toast('その他の症状を書いてください');
+  if(await save('sick',null,{pid,date:fd.get('date'),sym,symo,temp:num(fd.get('temp')),join:fd.get('join'),memo:String(fd.get('memo')||'').trim(),by:uid||'',at:Date.now()},'体調不良を記録しました')){f.querySelectorAll('[name=sym]').forEach(c=>c.checked=false);f.temp.value='';f.memo.value='';f.symo.value='';$('#symother').hidden=true}});
 $('#f-pl').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fd=new FormData(f);if(!db||!uid)return toast('ログインしてください');
   const body={name:String(fd.get('name')).trim(),pos:String(fd.get('pos')||'').trim(),at:Date.now()},sg=num(fd.get('sleepGoal'));
   try{let id;
@@ -400,6 +403,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   if(b.dataset.delp){if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='本当に削除';setTimeout(()=>{b.classList.remove('armed');b.textContent='削除'},3000);return}
     try{await db.collection('players').doc(b.dataset.delp).delete();toast('削除しました')}catch(err){toast(errMsg(err))}return}
   if(b.dataset.preview){preview=b.dataset.preview==='1';staff=staffReal&&!preview;prefilled=false;if(!staff&&rkMode==='bw')rkMode='kg';show('rec');return}
+  if(b.dataset.remind){rtab('meal');const f=$('#f-meal');f.slot.value=b.dataset.remind;f.date.value=today();f.text.focus();return}
   if(b.dataset.rkx!=null){rkEx=b.dataset.rkx;return renderRank()}
   if(b.dataset.rk){rkMode=b.dataset.rk;document.querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));return renderRank()}
   if(b.dataset.sg){const v=num($('#sg').value);if(v!=null&&(v<3||v>12))return toast('3〜12時間で入れてください');await save('goals','g_'+b.dataset.sg,{pid:b.dataset.sg,v,at:Date.now()},'目標の睡眠時間を保存しました');return}
@@ -468,7 +472,11 @@ function renderRole(){const mp=myPlayer();
   $('#plbtn').textContent=staff?'選手を追加':mp?'プロフィールを保存':'登録する';
   if(!staff&&mp&&!prefilled){const f=$('#f-pl');f.name.value=mp.name||'';f.pos.value=mp.pos||'';const g=goalOf(mp.id).self;f.sleepGoal.value=g??'';prefilled=true}
   $('#mebanner').innerHTML=staff?'':mp&&!approvedMe?'<div class="note">プロフィールを登録しました。<b>マネージャーの承認待ち</b>です。承認されると記録できるようになります。</div>':mp?`<p class="sub" style="margin-top:-6px"><b>${esc(mp.name)}</b> さんの記録${role==='med'||role==='tre'?'('+roleName(role)+')':''}</p>`:ready?'<div class="note">はじめに、自分の名前と班を登録してください。<div style="margin-top:8px"><button type="button" data-tab="members">登録する</button></div></div>':''}
-function render(){renderRole();fillSel($('#me'),'me');fillSel($('#pv'),'pv',true);renderInj();renderSick();renderFeed();renderPlayer();renderTeam();renderRank();renderPlist()}
+function renderRemind(){const el=$('#remind');const mp=myPlayer();if(staff||!approvedMe||!mp){el.innerHTML='';return}
+  const h=new Date().getHours(),t=today(),done=new Set(S.meals.filter(m=>m.pid===mp.id&&m.date===t).map(m=>m.slot));
+  const miss=[['朝',10,'朝食'],['昼',14,'昼食'],['夕',20,'夕食']].filter(([s,hh])=>h>=hh&&!done.has(s));
+  el.innerHTML=miss.length?`<div class="note" style="margin-top:0;margin-bottom:16px"><b>今日の${miss.map(x=>x[2]).join('・')}がまだ記録されていません</b><div class="gs" style="margin-top:8px">${miss.map(([s,,l])=>`<button type="button" data-remind="${s}" style="min-height:36px;padding:4px 12px;font-size:14px;border-color:var(--ac);color:var(--ac);background:transparent">${l}を記録する</button>`).join('')}</div></div>`:''}
+function render(){renderRole();renderRemind();fillSel($('#me'),'me');fillSel($('#pv'),'pv',true);renderInj();renderSick();renderFeed();renderPlayer();renderTeam();renderRank();renderPlist()}
 
 function renderInj(){const list=[...S.injuries].sort((a,b)=>(a.status==='完全復帰')-(b.status==='完全復帰')||(a.start<b.start?1:-1));
   $('#injlist').innerHTML=list.length?list.map(i=>{const left=i.ret?dd(today(),i.ret):null;return`<div class="card"><div class="inj"><div><b>${esc(pName(i.pid))}</b> ${esc(i.part)}</div>
@@ -476,7 +484,7 @@ function renderInj(){const list=[...S.injuries].sort((a,b)=>(a.status==='完全�
   <div class="meta">${i.scene?esc(i.scene)+(i.how?'('+esc(i.how)+')':'')+' ・ ':''}受傷 ${esc(md(i.start))}${i.ret?` ・ 復帰予定 ${esc(md(i.ret))}`:''}${left!=null&&i.status!=='完全復帰'?` ・ <b class="${left<0?'up':''}">${left>=0?'あと'+left+'日':left*-1+'日超過'}</b>`:''}</div>
   ${i.memo?`<div style="font-size:14px;margin-top:4px">${esc(i.memo)}</div>`:''}<div style="text-align:right">${delBtn('injuries',i)}</div></div>`}).join(''):'<div class="empty">登録された怪我はありません</div>'}
 
-function sickCard(x,who){return`<div class="card">${who?`<b>${esc(pName(x.pid))}</b> `:''}<span class="meta">${esc(md(x.date))}${x.temp?` ・ ${esc(x.temp)}℃`:''} ・ 練習${esc(x.join==='参加'?'参加':x.join)}</span><div class="gs">${(x.sym||[]).map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div>${x.memo?`<div style="font-size:14px">${esc(x.memo)}</div>`:''}${who?`<div style="text-align:right">${delBtn('sick',x)}</div>`:''}</div>`}
+function sickCard(x,who){return`<div class="card">${who?`<b>${esc(pName(x.pid))}</b> `:''}<span class="meta">${esc(md(x.date))}${x.temp?` ・ ${esc(x.temp)}℃`:''} ・ 練習${esc(x.join==='参加'?'参加':x.join)}</span><div class="gs">${(x.sym||[]).map(s=>`<span class="tag">${esc(s==='その他'&&x.symo?'その他:'+x.symo:s)}</span>`).join('')}</div>${x.memo?`<div style="font-size:14px">${esc(x.memo)}</div>`:''}${who?`<div style="text-align:right">${delBtn('sick',x)}</div>`:''}</div>`}
 function renderSick(){const r=range(14),l=S.sick.filter(x=>inR(x.date,r)).sort((a,b)=>a.date<b.date?1:-1);$('#sicklist').innerHTML=l.length?l.map(x=>sickCard(x,true)).join(''):'<div class="empty">直近14日の体調不良はありません</div>'}
 function renderFeed(){const sel=$('#fp'),pv=sel.value;
   sel.innerHTML='<option value="">全員</option>'+[...S.players].sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');sel.value=S.players.some(p=>p.id===pv)?pv:'';
