@@ -230,6 +230,7 @@ nav.tabs button.on{color:var(--ac);border-top-color:var(--ac)}
 
 <section class="view" id="v-team" hidden><div class="band">
   <h1>チーム一覧</h1>
+  <div id="tinj"></div>
   <p class="sub" id="tsub">直近7日の集計。行をタップすると個人ページへ。</p>
   <div id="tbody"></div>
   <div id="tpain"></div>
@@ -255,7 +256,7 @@ nav.tabs button.on{color:var(--ac);border-top-color:var(--ac)}
     <p>② 承認されたあとは、開くだけで自分の記録画面になります。ホーム画面に追加するとアプリのように使えます。</p>
     <p>③ マネージャーは承認するときに、その人の役割(一般・トレ班・メディカル班)を選びます。</p>
     <p>④ メディカル班は全員の食事・体重・コンディション・体調・怪我を見て、「食事チェック」で足りない栄養を伝えます。</p>
-    <p style="margin-bottom:0">⑤ トレ班は「チーム」で練習の負荷・疲労・睡眠と、ウェイトの体重比ランキングを見られます。</p>
+    <p style="margin-bottom:0">⑤ トレ班は「チーム」で怪我の一覧、練習の負荷・疲労・睡眠と、ウェイトの体重比ランキングを見られます。</p>
   </div>
 </div></section>
 </main>
@@ -341,7 +342,8 @@ const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ymOf=(n=0)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
 const PRIV=['weights','conds','injuries','sick','goals'];
 function route(type,data){const pid=data.pid;
-  if(type==='injuries'||type==='goals')return{col:'priv',doc:pid+'_all',field:type,base:{pid,ym:'all'}};
+  if(type==='injuries')return{col:'tr',doc:pid+'_all',field:'injuries',base:{pid,ym:'all'}};
+  if(type==='goals')return{col:'priv',doc:pid+'_all',field:type,base:{pid,ym:'all'}};
   if(PRIV.includes(type)){const ym=data.date.slice(0,7);return{col:'priv',doc:pid+'_'+ym,field:type,base:{pid,ym}}}
   if(type==='meals'){const ym=data.date.slice(0,7);return{col:'pub',doc:pid+'_'+ym,field:'meals',base:{pid,ym}}}
   if(type==='trc'){const ym=data.date.slice(0,7);return{col:'tr',doc:pid+'_'+ym,field:'conds',base:{pid,ym}}}
@@ -403,6 +405,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   if(b.dataset.delp){if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='本当に削除';setTimeout(()=>{b.classList.remove('armed');b.textContent='削除'},3000);return}
     try{await db.collection('players').doc(b.dataset.delp).delete();toast('削除しました')}catch(err){toast(errMsg(err))}return}
   if(b.dataset.preview){preview=b.dataset.preview==='1';staff=staffReal&&!preview;prefilled=false;if(!staff&&rkMode==='bw')rkMode='kg';show('rec');return}
+  if(b.dataset.injall){injAll=b.dataset.injall==='1';return renderInjTeam()}
   if(b.dataset.remind){rtab('meal');const f=$('#f-meal');f.slot.value=b.dataset.remind;f.date.value=today();f.text.focus();return}
   if(b.dataset.rkx!=null){rkEx=b.dataset.rkx;return renderRank()}
   if(b.dataset.rk){rkMode=b.dataset.rk;document.querySelectorAll('[data-rk]').forEach(x=>x.classList.toggle('on',x===b));return renderRank()}
@@ -465,7 +468,7 @@ function renderRole(){const mp=myPlayer();
   $('#mewrap').hidden=!staff;$('#pvwrap').hidden=!canHealth;$('#tabteam').hidden=!canTrain;$('#rkbw').hidden=!canTrain;
   document.querySelector('[data-tab=feed]').textContent=canHealth?'食事チェック':'食事';$('#ftitle').textContent=canHealth?'食事チェック':'自分の食事';$('#ffilter').hidden=!canHealth;
   $('#fsub').textContent=canHealth?'直近14日の全員の食事です。足りない栄養をコメントで伝えましょう。':'直近14日の自分の食事と、メディカル班・マネージャーからのコメントです。';
-  $('#tsub').textContent=canHealth?'直近7日の集計。行をタップすると個人ページへ。':'直近7日の練習の負荷・疲労・睡眠です。';$('#plh').hidden=!staff;$('#plist').hidden=!staff;
+  $('#tsub').textContent=canHealth?'直近7日の集計。行をタップすると個人ページへ。':'怪我の一覧と、直近7日の練習の負荷・疲労・睡眠です。';$('#plh').hidden=!staff;$('#plist').hidden=!staff;
   document.querySelector('nav.tabs').style.gridTemplateColumns=`repeat(${canTrain?6:5},minmax(0,1fr))`;
   $('#tabm').textContent=staff?'選手登録':'プロフィール';$('#mtitle').textContent=staff?'選手登録':'自分のプロフィール';
   $('#msub').textContent=staff?'部員は自分でログインして登録します。下の一覧で役割を選んで「承認」を押すと使えるようになります。スマホを持っていない選手などは、ここから代わりに登録できます。':'名前と班は部員全員に見えます。体重・コンディション・体調・怪我は、あなたとマネージャーだけが見られます。';
@@ -478,7 +481,7 @@ function renderRemind(){const el=$('#remind');const mp=myPlayer();if(staff||!app
   el.innerHTML=miss.length?`<div class="note" style="margin-top:0;margin-bottom:16px"><b>今日の${miss.map(x=>x[2]).join('・')}がまだ記録されていません</b><div class="gs" style="margin-top:8px">${miss.map(([s,,l])=>`<button type="button" data-remind="${s}" style="min-height:36px;padding:4px 12px;font-size:14px;border-color:var(--ac);color:var(--ac);background:transparent">${l}を記録する</button>`).join('')}</div></div>`:''}
 function render(){renderRole();renderRemind();fillSel($('#me'),'me');fillSel($('#pv'),'pv',true);renderInj();renderSick();renderFeed();renderPlayer();renderTeam();renderRank();renderPlist()}
 
-function renderInj(){const list=[...S.injuries].sort((a,b)=>(a.status==='完全復帰')-(b.status==='完全復帰')||(a.start<b.start?1:-1));
+function renderInj(){const list=S.injuries.filter(i=>canHealth||i.pid===uid).sort((a,b)=>(a.status==='完全復帰')-(b.status==='完全復帰')||(a.start<b.start?1:-1));
   $('#injlist').innerHTML=list.length?list.map(i=>{const left=i.ret?dd(today(),i.ret):null;return`<div class="card"><div class="inj"><div><b>${esc(pName(i.pid))}</b> ${esc(i.part)}</div>
   <select data-inj="${esc(refOf('injuries',i))}" aria-label="状態"${canMod(i)||(role==='med'&&OPT.medCanEditInjury)?'':' disabled'}>${['離脱中','部分合流','完全復帰'].map(s=>`<option${s===i.status?' selected':''}>${s}</option>`).join('')}</select></div>
   <div class="meta">${i.scene?esc(i.scene)+(i.how?'('+esc(i.how)+')':'')+' ・ ':''}受傷 ${esc(md(i.start))}${i.ret?` ・ 復帰予定 ${esc(md(i.ret))}`:''}${left!=null&&i.status!=='完全復帰'?` ・ <b class="${left<0?'up':''}">${left>=0?'あと'+left+'日':left*-1+'日超過'}</b>`:''}</div>
@@ -582,7 +585,19 @@ function renderTrain(){const el=$('#ttrain');if(!canTrain){el.innerHTML='';retur
     const sl=avg(pre.map(x=>x.sleep).filter(v=>v!=null)),rp=avg(post.map(x=>x.rpe).filter(v=>v!=null)),ld=post.reduce((t,x)=>t+(x.rpe||0)*(x.min||0),0);
     return`<tr><td><b>${esc(p.name)}</b></td><td>${lf?`<span class="num${lf.fatigue>=4?' up':''}">${lf.fatigue}</span><small class="meta"> / 5 (${esc(md(lf.date))})</small>`:'—'}</td><td class="num">${sl!=null?sl.toFixed(1)+'h':'—'}</td><td class="num">${rp!=null?rp.toFixed(1):'—'}</td><td class="num">${ld||'—'}</td></tr>`}).join('')}</tbody></table>
   <p class="meta">練習負荷=きつさ(0〜10)×練習時間(分)の合計。急に増えると怪我のリスクが上がるので、強度の調整に使えます。</p>`}
-function renderTeam(){const el=$('#tbody');renderTrain();if(!canHealth){el.innerHTML='';$('#tpain').innerHTML='';return}if(!S.players.length){el.innerHTML='<div class="empty">「選手登録」タブで選手を追加してください</div>';return}renderPainTeam();
+let injAll=false;
+function renderInjTeam(){const el=$('#tinj');if(!canTrain){el.innerHTML='';return}
+  const order={'離脱中':0,'部分合流':1,'完全復帰':2};
+  const list=S.injuries.filter(i=>injAll||i.status!=='完全復帰').sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)||((a.ret||'9')<(b.ret||'9')?-1:1));
+  const cnt=k=>S.injuries.filter(i=>i.status===k).length;
+  el.innerHTML=`<h2>怪我の一覧</h2><p class="sub" style="margin:-4px 0 10px">離脱中 <b>${cnt('離脱中')}</b>人 ・ 部分合流 <b>${cnt('部分合流')}</b>人</p>
+  <div class="seg"><button type="button" data-injall="0" class="${injAll?'':'on'}">いま怪我している人</button><button type="button" data-injall="1" class="${injAll?'on':''}">完全復帰も含める</button></div>`+
+  (list.length?`<table class="stack"><thead><tr><th>選手</th><th>部位</th><th>状態</th><th>受傷日</th><th>復帰予定</th><th>いつ・メモ</th></tr></thead><tbody>${list.map(i=>{const left=i.ret?dd(today(),i.ret):null;
+    return`<tr><td><b>${esc(pName(i.pid))}</b></td><td>${esc(i.part)}</td>
+    <td>${canMod(i)||(role==='med'&&OPT.medCanEditInjury)?`<select data-inj="${esc(i._ref)}" aria-label="状態" style="width:auto;margin:0;min-height:36px;padding:4px 8px">${['離脱中','部分合流','完全復帰'].map(s=>`<option${s===i.status?' selected':''}>${s}</option>`).join('')}</select>`:`<span class="tag${i.status==='完全復帰'?' ok':''}">${esc(i.status)}</span>`}</td>
+    <td>${esc(md(i.start))}</td><td>${i.ret?esc(md(i.ret))+(left!=null&&i.status!=='完全復帰'?` <small class="${left<0?'up':'meta'}">${left>=0?'あと'+left+'日':left*-1+'日超過'}</small>`:''):'—'}</td>
+    <td><small class="meta">${esc([i.scene,i.how].filter(Boolean).join('・'))}</small>${i.memo?`<div style="font-size:14px">${esc(i.memo)}</div>`:''}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">いま怪我をしている人はいません</div>')}
+function renderTeam(){const el=$('#tbody');renderTrain();renderInjTeam();if(!canHealth){el.innerHTML='';$('#tpain').innerHTML='';return}if(!S.players.length){el.innerHTML='<div class="empty">「選手登録」タブで選手を追加してください</div>';return}renderPainTeam();
   const r=range(7),ps=[...S.players].sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   el.innerHTML=`<table class="stack"><thead><tr><th>選手</th><th>学年・ポジション</th><th>体重</th><th>食事バランス</th><th>疲労(直近)</th><th>注意</th></tr></thead><tbody>${ps.map(p=>{
     const ws=wsOf(p.id),wl=ws.at(-1),wr=ws.filter(w=>inR(w.date,r)),ch=wr.length>=2?wr.at(-1).kg-wr[0].kg:null;
@@ -611,7 +626,7 @@ function rebuild(){const parts=Object.values(store);const docsOf=k=>{const m=new
   const flat=(k,f)=>docsOf(k).flatMap(([id,d])=>(d[f]||[]).map(it=>Object.assign({},it,{_ref:`${k}|${id}|${f}|${it.id}`})));
   S.players=docsOf('players').map(([id,d])=>Object.assign({},d,{id}));
   const ap=docsOf('approved');S.approved=new Set(ap.map(([id])=>id));S.roles=new Map(ap.map(([id,d])=>[id,d.role||'player']));
-  PRIV.forEach(t=>{let all=flat('priv',t);if(t==='conds')all=all.concat(flat('tr','conds'));if(t==='weights'||t==='conds'){const m=new Map();all.forEach(x=>{const k=x.key||x.id,o=m.get(k);if(!o||(x.at||0)>(o.at||0)||((x.at||0)===(o.at||0)&&Object.keys(x).length>Object.keys(o).length))m.set(k,x)});all=[...m.values()]}S[t]=all});
+  PRIV.forEach(t=>{let all=flat('priv',t);if(t==='conds'||t==='injuries')all=all.concat(flat('tr',t));if(t==='weights'||t==='conds'){const m=new Map();all.forEach(x=>{const k=x.key||x.id,o=m.get(k);if(!o||(x.at||0)>(o.at||0)||((x.at||0)===(o.at||0)&&Object.keys(x).length>Object.keys(o).length))m.set(k,x)});all=[...m.values()]}S[t]=all});
   S.ratios=flat('tr','ratios');
   S.meals=flat('pub','meals');S.comments=flat('cm','items');S.lifts=flat('lifts','items');
   if(!staff){approvedMe=S.approved.has(uid);role=approvedMe?(S.roles.get(uid)||'player'):'none';setRole()}
@@ -622,6 +637,7 @@ function maybeMember(){if(staff||!approvedMe)return;
   if(!memberOn){memberOn=true;
     listen('players','players',db.collection('players'));
     y.concat(['all']).forEach(m=>listen('priv-'+m,'priv',db.collection('priv').doc(uid+'_'+m)));
+    listen('trme-all','tr',db.collection('tr').doc(uid+'_all'));
     y.slice(0,2).forEach(m=>{listen('pubme-'+m,'pub',db.collection('pub').doc(uid+'_'+m));listen('cmme-'+m,'cm',db.collection('cm').doc(uid+'_'+m))});
     listen('lifts','lifts',db.collection('lifts'))}
   if(role===memberRole)return;memberRole=role;
