@@ -338,7 +338,7 @@ setDates();
 
 /* ---------- タブ ---------- */
 const TABS=['rec','feed','player','rank','team','members'];
-function show(t){if(!TABS.includes(t)||(t==='team'&&!staff))t='rec';TABS.forEach(x=>{$('#v-'+x).hidden=x!==t});document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);window.scrollTo(0,0);render()}
+function show(t){if(!TABS.includes(t)||(t==='team'&&!canTrain))t='rec';TABS.forEach(x=>{$('#v-'+x).hidden=x!==t});document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);window.scrollTo(0,0);render()}
 function rtab(t){document.querySelectorAll('[data-rtab]').forEach(b=>b.classList.toggle('on',b.dataset.rtab===t));$('#f-meal').hidden=t!=='meal';$('#f-wt').hidden=t!=='wt';$('#f-cond').hidden=t!=='cond';$('#f-sickwrap').hidden=t!=='sick';$('#f-lift').hidden=t!=='lift';$('#f-injwrap').hidden=t!=='inj'}
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
